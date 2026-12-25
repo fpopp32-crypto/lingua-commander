@@ -10,5 +10,5 @@ window.LinguaEar=(kind,text,last)=>{const r=cur;if(!r)return;if(kind=='ready')re
   if(last){cur=null;r.onend?.()}}}
 window.LinguaPause=()=>window.dispatchEvent(new Event('lingua-pause'));
 window.LinguaBack=()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true}
-  const q=document.querySelector('#quit,#done');if(q){q.click();return true}
+  const q=document.querySelector('#quit,#done,[data-dz=quit]');if(q){q.click();return true}
   if(location.hash.length>1&&location.hash!='#heute'){location.hash='heute';return true}return false}}

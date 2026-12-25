@@ -33,7 +33,7 @@ function merge(a,b){const n=a.u>=b.u?a:b,o=n===a?b:a,r=fix(n);r.rst=Math.max(a.r
   ref.onSnapshot(s=>{if(s.metadata?.fromCache)return;
     if(!s.exists){if(!ready){ready=true;if(S.u)push()}return}
     let r;try{r=fix(JSON.parse(s.data().json))}catch{ready=true;return}
-    const first=!ready;ready=true;if(first||r.u>S.u){const mine=S.u;S=merge(S,r);local();look();if(!run&&!dlg.open&&document.activeElement?.tagName!='INPUT')draw();if(first&&mine>r.u)push()}
+    const first=!ready;ready=true;if(first||r.u>S.u){const mine=S.u;S=merge(S,r);local();look();if(!run&&!duel&&!dlg.open&&document.activeElement?.tagName!='INPUT')draw();if(first&&mine>r.u)push()}
     saved='saveA';status()},()=>{})
 }catch{}})();
 
@@ -49,7 +49,7 @@ player.onended=()=>{playing=null;mark()};
 // iPhone: Der Ton muss direkt beim ersten Tippen freigeschaltet werden, sonst bleibt er nach dem Laden stumm.
 const SIL='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 document.addEventListener('click',()=>{if(!player.src){player.src=SIL;player.play().catch(()=>{})}},{capture:true,once:true});
-async function say(i,slow=false){const my=++turn,l=S.lang,m=$('#vmsg');if(m)m.textContent='';player.pause();playing={i,slow};queueMicrotask(mark);
+async function say(i,slow=false,l=S.lang){const my=++turn,m=$('#vmsg');if(m)m.textContent='';player.pause();playing={i,slow};queueMicrotask(mark);
   try{const p=await pack(l,tk(i));if(my!=turn)return;const b=p[(''+i).replace('d','')];if(!b)throw 0;player.src='data:audio/mpeg;base64,'+b;player.preservesPitch=true;player.defaultPlaybackRate=player.playbackRate=slow||S.set.slow?.7:1;await player.play()}
   catch(e){if(my!=turn)return;playing=null;mark();if(e?.name!='AbortError')noSound()}}
 
@@ -75,8 +75,8 @@ function earHang(e){if(ear!==e)return;if((e.buf+e.part).trim())return earEnd();t
 function earCancel(){const e=ear;if(!e)return;ear=null;clearTimeout(e.t);clearTimeout(e.max);try{e.r.abort()}catch{}const s=run?.st[run.n];if(s?.k=='echo')redraw()}
 function earEnd(){const e=ear,t=(e.buf+' '+e.part).trim();clearTimeout(e.t);clearTimeout(e.max);ear=null;const s=run?.st[run.n];if(s?.k!='echo')return;if(!t){s.msg=T('nohear');return redraw()}judge(t,e.wert)}
 // Wort für Wort vergleichen; erkannte Ziffern („30“) gelten für das Zahlwort an derselben Stelle
-function match(t,i){const p=LANGS[S.lang].p[i];
-  if(S.lang=='ja'){const h=plain(t);return[...p.x].map(c=>!plain(c)||h.includes(plain(c))||!!p.h&&dist(plain(p.h),h)<=1)}
+function match(t,i,sp=S.lang){const p=LANGS[sp].p[i];
+  if(sp=='ja'){const h=plain(t);return[...p.x].map(c=>!plain(c)||h.includes(plain(c))||!!p.h&&dist(plain(p.h),h)<=1)}
   const A=p.x.split(' '),a=A.map(plain),b=t.split(/\s+/).map(plain).filter(Boolean);if(a.join('')==b.join(''))return a.map(()=>true);
   const eq=(x,y)=>x==y||x.length>6&&dist(x,y)<=1,L=[...Array(a.length+1)].map(()=>Array(b.length+1).fill(0));
   for(let x=a.length-1;x>=0;x--)for(let y=b.length-1;y>=0;y--)L[x][y]=eq(a[x],b[y])?L[x+1][y+1]+1:Math.max(L[x+1][y],L[x][y+1]);
@@ -96,7 +96,7 @@ function judge(t,wert){const s=run.st[run.n],[teil,nach,,tipp]=tol(s.i);s.said=t
 const sndTip=i=>{if(S.lang!='pt')return'';const s=run.st[run.n],o=[];LANGS.pt.p[i].x.split(' ').forEach((w,n)=>{const v=w.toLowerCase().replace(/[^\p{L}-]/gu,''),h=!s.res[n]&&SND.find(x=>x[0].test(v));if(h&&o.length<2)o.push(`<li><b lang="pt">${esc(v)}</b>: ${h[S.ui=='de'?1:2]}</li>`)});return o.length?`<ul class="stips">${o.join('')}</ul>`:''};
 const Pm=s=>{const x=LANGS[S.lang].p[s.i].x;return`<strong lang="${LANGS[S.lang].v}">${(S.lang=='ja'?[...x]:x.split(' ')).map((w,n)=>`<span class="${s.res[n]?'wok':'wno'}">${esc(w)}</span>`).join(S.lang=='ja'?'':' ')}</strong>`};
 
-window.LinguaLaden=v=>{const e=ear;if(!e?.end&&!e?.r?.fertig&&!e?.zu)return;const l=$('.lis span');if(l&&v<1)l.textContent=T('check')+' … '+Math.round(v*100)+' %';if(e.end){clearTimeout(e.max);e.max=setTimeout(()=>earHang(e),25000)}};
+window.LinguaLaden=v=>{if(duel?.r)dLaden(v);const e=ear;if(!e?.end&&!e?.r?.fertig&&!e?.zu)return;const l=$('.lis span');if(l&&v<1)l.textContent=T('check')+' … '+Math.round(v*100)+' %';if(e.end){clearTimeout(e.max);e.max=setTimeout(()=>earHang(e),25000)}};
 /* ---- Lernlogik: wachsende Abstände, nie ein Rückstand ---- */
 const GAP=[0,1,3,7,16,35,70],key=i=>S.lang+':'+i,card=i=>S.cards[key(i)];
 const lvl=()=>TLV[S.topic],lvOf=i=>LEVELS[LV[i]],ixs=(l,g=S.lang)=>LANGS[g].p.map((_,i)=>i).filter(i=>LV[i]==l);
@@ -208,6 +208,7 @@ return`<div class="home"><div class="pic">${scene()}</div><div class="wrap"><div
 <p id="tdesc" ${q?"hidden":""}>${TD(tide)[2]}</p>
 ${q?`<div class="note"><b>${T(late()?'late':'enough')}</b><p class="small">${T('quietp')}</p></div><button class="go2" id="go" data-lv="0">${T('quietb')}, ${T('min',1)}</button>`:`<button class="go" id="go" data-lv="${tide}">${T('start')}, ${TD(tide)[3]}</button>`}
 <div><h3>${T('mode')}</h3><div class="modes" role="group" aria-label="${T('mode')}">${MODES.map(k=>`<button data-skill="${k}" aria-pressed="${S.mode==k}">${T(k)}</button>`).join('')}</div></div>
+<div class="note duo"><div><b>${T('duel')}</b><p class="small mute">${T('dinfo')}</p></div><button class="go2" data-dz="open">${T('dtug')} / ${T('dtalk')}</button></div>
 <div><div class="lh"><h3>${T('level')}</h3><button class="lnk" id="lvinfo">${T('which')}</button></div><div class="seg" role="group" aria-label="${T('level')}">${LEVELS.map((l,i)=>`<button data-level="${i}" aria-pressed="${lvl()==i}" ${passed(i)?`class="won" aria-label="${l.n}, ${T('exyes')}"`:''}>${l.n}</button>`).join('')}</div><p class="mute small">${LD(lvl())}</p></div>${examCard()}<div><h3>${T('topic')}</h3><div class="topics"><button id="luck">${T('luck')}</button>${tops(lvl()).map(i=>`<button data-topic="${i}" aria-pressed="${S.topic==i}">${TP(i)}</button>`).join('')}</div>${tip(S.topic)?`<details><summary>${T('gram')}</summary><p>${tip(S.topic)}</p></details>`:''}${S.lang=='pt'&&S.ui!='de'&&S.ui!='en'?`<p class="mute small">${T('enNote')}</p>`:''}</div></div></div>`}
 function beach(){const f=seen();return`<div class="wrap"><div><h1>${T('store')}</h1><p class="mute">${f.length?`${lname(S.lang)}: ${f.length} / ${LANGS[S.lang].p.length}. ${T('storep')}`:T('empty')}</p></div>${lbar()}${LEVELS.map((_,l)=>passed(l)?cert(l,passed(l)):'').join('')}<p id="vmsg" class="small" role="status"></p>
 ${f.length?'':`<button class="go" id="go" data-lv="0">${T('first')}</button>`}
@@ -240,11 +241,85 @@ const sk=`<button class="go2" data-echo="0">${T('skipm')}</button>`;f=s.ok?`<but
 if(s.k=='pairs'){const B=(i,d,t)=>`<button data-pair="${d}${i}" aria-pressed="${s.sel==d+i}" class="${s.ok.includes(i)?'yes':''}" ${s.ok.includes(i)?'disabled':''}>${esc(t)}</button>`;b=`${tag('sR')}<h2>${T('pairs')}</h2><div class="pairs">${s.l.map((l,n)=>B(l,'a',LANGS[S.lang].p[l].x)+B(s.r[n],'b',M(s.r[n]))).join('')}</div>`;f=s.ok.length==s.ids.length?`<button class="go" id="nx">${T('next')}</button>`:''}
 return`<div class="run-w"><div class="bar"><button class="chip" id="quit">${T('quit')}</button><div role="progressbar" aria-label="${T('rounds')}" aria-valuemin="0" aria-valuemax="${run.st.length}" aria-valuenow="${run.n}"><i style="width:${100*(run.n+.15)/run.st.length}%"></i></div><button class="chip" id="park">${T('thought')}</button></div><div class="stage">${b}<p class="fb" role="status">${esc(s.msg||'')}</p></div><div class="foot">${f}</div></div>`}
 function look(){const r=document.documentElement;r.dataset.look=S.skin;S.set.calm?r.dataset.calm='':delete r.dataset.calm}
-function draw(){document.body.classList.toggle('run',!!run);$('#langBtn').textContent=lname(S.lang);$('#uiBtn').textContent=S.ui.toUpperCase();$('#uiBtn').ariaLabel=T('menu')+': '+lname(S.ui);$('#look').ariaLabel=T('colors');document.documentElement.lang=S.ui;['today','store','more'].forEach((k,i)=>$('#nav').children[i].textContent=T(k));
-  app.innerHTML=run?step():view=='lager'?beach():view=='einstellungen'?more():home();status();
+function draw(){document.body.classList.toggle('run',!!(run||duel));$('#langBtn').textContent=lname(S.lang);$('#uiBtn').textContent=S.ui.toUpperCase();$('#uiBtn').ariaLabel=T('menu')+': '+lname(S.ui);$('#look').ariaLabel=T('colors');document.documentElement.lang=S.ui;['today','store','more'].forEach((k,i)=>$('#nav').children[i].textContent=T(k));
+  app.innerHTML=run?step():duel?duelView():view=='lager'?beach():view=='einstellungen'?more():home();status();
   for(const a of $('#nav').children)a.hash=='#'+view?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')}
 const redraw=()=>{const a=document.activeElement,s=a?.id?'#'+a.id:['pick','w','pair','tide','topic','level','skill'].map(k=>a?.dataset?.[k]!==undefined&&`[data-${k}="${a.dataset[k]}"]`).find(Boolean);const x=$('.topics')?.scrollLeft;draw();if(x)$('.topics').scrollLeft=x;
   const e=s&&$(s);(e&&!e.disabled?e:run?$('#nx,#exnx:not(:disabled)')||$('.stage button:not(:disabled)'):null)?.focus({preventScroll:true})};
+
+/* ---- Duell zu zweit an einem Handy: Tauziehen (gleichzeitig) und Sprechduell (abwechselnd) ---- */
+let duel=null;const DKEY='lingua-duell',STK=[[0,1],[45,0],[50,0],[1,1],[69,0]]; // Satz zum Einsatz | wer ihn sagt: 1 Sieger, 0 Verlierer
+const tu=(u,k,n)=>(UT[u][k]||UT.en[k]).replace('{n}',()=>n);
+const dLoad=()=>{let o=null;try{o=JSON.parse(localStorage.getItem(DKEY))}catch{}const ok=p=>p&&UT[p.u]&&LANGS[p.g]&&p.u!=p.g&&LEVELS[p.l];
+  return o&&Array.isArray(o.p)&&o.p.length==2&&o.p.every(ok)?{p:o.p.map(p=>({n:String(p.n||'').slice(0,14),u:p.u,g:p.g,l:p.l})),stake:STK[o.stake]?o.stake:0,w:[+o.w?.[0]||0,+o.w?.[1]||0]}:{p:[{n:'',u:S.ui,g:S.lang,l:lvl()},{n:'',u:S.lang,g:S.ui,l:0}],stake:0,w:[0,0]}};
+const dSave=()=>{try{localStorage.setItem(DKEY,JSON.stringify({p:duel.p,stake:duel.stake,w:duel.w}))}catch{}};
+const dn=k=>duel.p[k].n.trim()||T('dper',k+1),MU=(i,u)=>LANGS[u].p[i]?.x??(u=='de'?DE[i]:EXEN[i-96]);
+const dPool=(p,max)=>{const a=LANGS[p.g].p.map((_,i)=>i).filter(i=>LV[i]==p.l&&(i<96||p.u=='de'||p.u=='en'||LANGS[p.u].p[i])),k=a.filter(i=>LANGS[p.g].p[i].x.length<=max);return k.length>=8?k:a};
+function dStop(){if(!duel)return;clearTimeout(duel.t);clearTimeout(duel.max);duel.s?.forEach(s=>clearTimeout(s.t));const r=duel.r;duel.r=null;try{r?.abort()}catch{}hush()}
+addEventListener('lingua-pause',()=>{if(duel?.r){dStop();duel.m='micre';draw()}});
+function dNext(k){const d=duel,p=d.p[k],s=d.s[k];if(!s.q.length)s.q=shuffle(dPool(p,46)).filter(i=>i!=s.i);s.i=s.q.shift();
+  const m=MU(s.i,p.u),o=[];for(const i of shuffle(dPool(p,46)))if(o.length<2&&i!=s.i&&MU(i,p.u)!=m&&!o.some(x=>MU(x,p.u)==MU(i,p.u)))o.push(i);s.o=shuffle([s.i,...o]);s.c=null}
+const dSide=k=>{const d=duel,p=d.p[k],s=d.s[k],x=LANGS[p.g].p[s.i].x,l=x.length;return`<p class="small dnm"><b>${esc(dn(k))}</b> <span>${s.c!=null&&s.c!=s.i?tu(p.u,'dwait'):tu(p.u,'dhow')}</span></p><strong lang="${LANGS[p.g].v}" class="${l>34?'lang2':l>20?'lang1':''}">${esc(x)}</strong><div class="dopt" lang="${p.u}">${s.o.map(i=>`<button data-dt="${k}:${i}" class="${s.c==null?'':i==s.i?'yes':i==s.c?'no':''}">${esc(MU(i,p.u))}</button>`).join('')}</div>`};
+const dField=()=>{const e=$('.tug');if(e)e.style.setProperty('--pos',duel.pos)};
+function tugTap(b){const d=duel;if(d?.v!='tug')return;const[k,i]=b.dataset.dt.split(':').map(Number),s=d.s[k];if(s.c!=null)return;s.c=i;const ok=i==s.i;
+  if(ok){d.pos+=k?-1:1;dField()}else s.q.splice(2,0,s.i);$('#dp'+k).innerHTML=dSide(k);
+  if(Math.abs(d.pos)>=5||d.late&&d.pos)return dEnd(d.pos>0?0:1);
+  s.t=setTimeout(()=>{if(duel!=d||d.v!='tug')return;dNext(k);$('#dp'+k).innerHTML=dSide(k)},ok?420:2300)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest?.('[data-dt]');if(b){e.preventDefault();tugTap(b)}});
+function dStart(){const d=duel;dSave();d.pos=0;d.late=false;d.m='';d.win=null;
+  if(d.game=='tug'){d.s=[{q:[],i:-1},{q:[],i:-1}];dNext(0);dNext(1);d.v='count';d.n=3;const go=()=>{if(duel!=d||d.v!='count')return;if(--d.n){draw();d.t=setTimeout(go,900)}else{d.v='tug';draw();d.t=setTimeout(()=>{if(d.v!='tug')return;d.late=true;$('.tug')?.classList.add('late');if(d.pos)dEnd(d.pos>0?0:1)},90000)}};d.t=setTimeout(go,900)}
+  else{d.v='pass';d.n=0;d.pt=[[],[]];d.q=d.p.map(p=>shuffle(dPool(p,40)).slice(0,3));window.LinguaWarm?.()}
+  draw()}
+function dEnd(w){const d=duel;dStop();d.win=w;if(w!=null)d.w[w]++;dSave();const v=d.v;d.v='end';if(v!='tug')return draw();d.t=setTimeout(()=>{if(duel==d)draw()},600)}
+/* Sprechduell: Punkte aus der Erkennung, mit dem Spielraum der jeweiligen Stufe */
+const dMsg=k=>{if(!duel)return;clearTimeout(duel.max);duel.r=null;duel.m=k;draw()};
+const dHang=()=>{const r=duel?.r;if(!r)return;duel.r=null;try{r.abort()}catch{}dMsg('micre')};
+function dLaden(v){const l=$('.lis span'),d=duel;if(!d.zu)return;clearTimeout(d.max);d.max=setTimeout(dHang,25000);if(l&&v<1)l.textContent=tu(d.p[d.n%2].u,'check')+' … '+Math.round(v*100)+' %'}
+function dListen(){const d=duel,k=d.n%2,p=d.p[k],i=d.q[k][d.n>>1],r=d.r=new Rec();hush();d.m='';d.zu=false;let t='',w=null;r.lang=LANGS[p.g].v;r.ziel=i;r.pause=TOL[p.l][2];r.interimResults=true;
+  const zu=()=>{d.zu=true;clearTimeout(d.max);d.max=setTimeout(dHang,25000);const l=$('.lis span');if(l)l.textContent=tu(p.u,'check')+' …'};
+  r.onspeechend=()=>{if(d.r==r)zu()};r.onresult=v=>{if(d.r!=r)return;t='';w=v.wert;for(const x of v.results)t+=' '+x[0].transcript};
+  r.onerror=v=>{if(d.r==r)dMsg(['not-allowed','audio-capture'].includes(v.error)?'nomic':v.error=='no-speech'?'nohear':'micre')};
+  r.onend=()=>{if(d.r!=r)return;if(!t.trim())return dMsg('nohear');clearTimeout(d.max);d.r=null;dScore(k,i,t,w)};
+  d.stop=()=>{if(d.zu)return;zu();try{r.stop()}catch{dHang()}};d.max=setTimeout(d.stop,22000);
+  try{r.start()}catch{return dMsg('nomic')}draw()}
+function dScore(k,i,t,wert){const d=duel,p=d.p[k],nach=TOL[p.l][1];let q;
+  if(wert){const v=wert.filter(x=>x!=null),m=v.length;d.res=wert.map(x=>x==null||x>-nach);
+    const echt=!(m>=3&&Math.max(...v.slice(-2))<=-1.5||m>=5&&v[m-1]<=-2.5||v.reduce((s,x)=>s+Math.max(-5,Math.min(2,x)),0)/(m||1)<=0);
+    q=m?v.reduce((s,x)=>s+Math.max(0,Math.min(1,1+x/(nach+2.5))),0)/m*(echt?1:.35):.6}
+  else{d.res=match(t,i,p.g);q=d.res.filter(Boolean).length/(d.res.length||1)}
+  const n=Math.round(q*10);d.pt[k].push(n);d.v='pts';draw()}
+const dSum=k=>d0(duel.pt?.[k]),d0=a=>(a||[]).reduce((x,y)=>x+y,0);
+const dBar=()=>`<div class="bar"><button class="chip" data-dz="quit">${T('quit')}</button><p class="dsc">${esc(dn(0))} <b>${dSum(0)}</b> : <b>${dSum(1)}</b> ${esc(dn(1))}</p></div>`;
+function duelView(){const d=duel;
+if(d.v=='set'){const sel=(k,f,v,o)=>`<select data-ds="${k}:${f}" aria-label="${esc(dn(k))}: ${T(f=='u'?'dspk':f=='g'?'dlrn':'level')}">${o.map(([a,t])=>`<option value="${a}" ${a==v?'selected':''}>${t}</option>`).join('')}</select>`,L=Object.keys(LANGS).map(g=>[g,lname(g)]);
+return`<div class="run-w"><div class="bar"><button class="chip" data-dz="quit">${T('back')}</button><h2>${T('duel')}</h2></div>
+${d.p.map((p,k)=>`<section class="dpl p${k}"><input type="text" data-dn="${k}" maxlength="14" autocomplete="off" aria-label="${T('dname')} ${k+1}" placeholder="${T('dname')} ${k+1}" value="${esc(p.n)}"><div class="dgr"><label><span>${T('dspk')}</span>${sel(k,'u',p.u,L)}</label><label><span>${T('dlrn')}</span>${sel(k,'g',p.g,L)}</label><label><span>${T('level')}</span>${sel(k,'l',p.l,LEVELS.map((l,i)=>[i,l.n]))}</label></div></section>`).join('')}
+<div class="tabs" role="group">${['tug','talk'].map(g=>`<button data-dz="g-${g}" aria-pressed="${d.game==g}">${T('d'+g)}</button>`).join('')}</div><p>${T('d'+d.game+'p')}</p>${d.game=='talk'&&inClaude?`<div class="note"><p>${T('camhow')}</p></div>`:''}
+<div><h3>${T('dstake')}</h3><div class="topics wrapd">${STK.map((_,n)=>`<button data-dz="s-${n}" aria-pressed="${d.stake==n}">${T('st'+n)}</button>`).join('')}</div></div>
+<div class="foot"><button class="go" data-dz="start" ${d.game=='talk'&&inClaude?'disabled':''}>${T('dgo')}</button></div></div>`}
+if(d.v=='count')return`<div class="dcount" role="status">${[1,0].map(k=>`<div class="p${k}"><b>${esc(dn(k))}</b><span class="big">${d.n}</span></div>`).join('')}</div>`;
+if(d.v=='tug')return`<div class="tug" style="--pos:${d.pos}"><i class="fld"></i><section id="dp1" class="p1">${dSide(1)}</section><div class="dmid"><button class="chip" data-dz="quit">${T('quit')}</button></div><section id="dp0" class="p0">${dSide(0)}</section></div>`;
+const k=d.n%2,p=d.p[k],U=(x,n)=>tu(p.u,x,n);
+if(d.v=='pass')return`<div class="run-w">${dBar()}<div class="stage"><div class="phrase dpl p${k}" lang="${p.u}"><h1>${esc(U('dturn',dn(k)))}</h1><p>${U('dtake')}</p><p class="mute">${(d.n>>1)+1} / 3</p></div></div><div class="foot"><button class="go" data-dz="turn">${U('dgo')}</button></div></div>`;
+if(d.v=='say'||d.v=='pts'){const i=d.q[k][d.n>>1],x=LANGS[p.g].p[i],ja=p.g=='ja',pt=d.v=='pts'?d.pt[k][d.pt[k].length-1]:0,W=ja?[...x.x]:x.x.split(' ');
+return`<div class="run-w" lang="${p.u}">${dBar()}<div class="stage"><h2>${esc(U('aloud').replace('{l}',lname(p.g,p.u)))}</h2><div class="phrase dpl p${k}"><span class="de">${esc(MU(i,p.u))}</span><strong lang="${LANGS[p.g].v}">${d.v=='pts'?W.map((w,n)=>`<span class="${d.res[n]?'wok':'wno'}">${esc(w)}</span>`).join(ja?'':' '):esc(x.x)}</strong>${ja?`<span class="hint">${esc(x.h)}</span>`:''}${d.r?'':`<div class="plays"><button class="play" data-dz="hear">${PLAY}${U('listen')}</button><button class="chip" data-dz="slow">${U('slow')}</button></div><p id="vmsg" class="small mute" role="status"></p>`}</div>
+${d.r?`<div class="lis" role="status"><i></i><i></i><i></i><span>${U('lis')}</span></div>`:d.v=='pts'?`<div class="dpts" role="status"><div class="dots">${Array.from({length:10},(_,n)=>`<i class="${n<pt?'on':''}"></i>`).join('')}</div><b>${U('dpts',pt)}</b><p>${U('r'+(pt>8?3:pt>5?2:pt>2?1:0))}</p></div>`:`<p class="fb" role="status">${d.m?U(d.m):''}</p>`}</div>
+<div class="foot">${d.r?`<button class="go" data-dz="stop">${U('micdone')}</button>`:d.v=='pts'?`<button class="go" data-dz="next">${U('next')}</button>`:`<button class="go" data-dz="mic">${U('mic')}</button>${d.m?`<button class="go2" data-dz="skip">${U('dskip')}</button>`:''}`}</div></div>`}
+// Ende: Einsatz und passender Satz in der Lernsprache
+const w=d.win,[i,who]=STK[d.stake],l=w==null?0:1-w,sp=w==null?0:who?w:l,q=d.p[sp];
+return`<div class="run-w">${w==null?'':`<div class="konf" aria-hidden="true">${Array.from({length:26},(_,n)=>`<i style="--x:${(n*37)%100}%;--d:${(n%9)*.17}s;--r:${(n*71)%360}deg"></i>`).join('')}</div>`}<div class="stage end"><div class="phrase dpl p${w??0}"><h1>${w==null?T('dtie'):esc(tu(S.ui,'dwin',dn(w)))}</h1>${d.game=='talk'?`<p>${esc(dn(0))} ${dSum(0)} : ${dSum(1)} ${esc(dn(1))}</p>`:''}<p class="dtot"><span class="small mute">${T('dtot')}</span><br>${esc(dn(0))} <b>${d.w[0]}</b> : <b>${d.w[1]}</b> ${esc(dn(1))}</p></div>
+${w==null?'':`<div class="note dtask">${d.stake<4?`<p>${esc(tu(S.ui,'dtask',dn(l)))}</p><h2>${T('st'+d.stake)}</h2>`:''}<p>${esc(tu(S.ui,'dsays',dn(sp)))}</p><strong lang="${LANGS[q.g].v}">${esc(LANGS[q.g].p[i].x)}</strong><p class="mute">${esc(MU(i,q.u))}</p><div class="plays"><button class="play" data-dz="fin">${PLAY}${T('listen')}</button></div><p id="vmsg" class="small mute" role="status"></p></div>`}</div>
+<div class="foot"><button class="go" data-dz="start">${T('dagain')}</button><button class="go2" data-dz="quit">${T('fin')}</button></div></div>`}
+function duelTap(b){const z=b.dataset.dz,d=duel;if(z=='open'){hush();duel={...dLoad(),v:'set',game:'tug'};draw();return scrollTo(0,0)}if(!d)return;
+  if(z=='quit'){dStop();if(d.v=='set'||d.v=='end'){duel=null;view='heute'}else d.v='set';draw();return scrollTo(0,0)}
+  if(z[1]=='-'){if(z[0]=='g')d.game=z.slice(2);else d.stake=+z.slice(2);dSave();return redraw()}
+  const k=d.n%2,i=d.q?.[k]?.[d.n>>1];
+  switch(z){case'start':dStop();dStart();return scrollTo(0,0);case'turn':d.v='say';d.m='';return draw();case'hear':return say(i,false,d.p[k].g);case'slow':return say(i,true,d.p[k].g);
+    case'mic':return dListen();case'stop':return d.stop();case'skip':d.pt[k].push(0);
+    case'next':hush();if(++d.n>5){const a=dSum(0),c=dSum(1);return dEnd(a==c?null:a>c?0:1)}d.v='pass';d.m='';return draw();
+    case'fin':{const[n,who]=STK[d.stake];return say(n,false,d.p[who?d.win:1-d.win].g)}}}
+document.addEventListener('input',e=>{const k=e.target.dataset?.dn;if(k&&duel){duel.p[k].n=e.target.value;dSave()}});
+document.addEventListener('change',e=>{const f=e.target.dataset?.ds;if(!f||!duel)return;const[k,a]=f.split(':'),p=duel.p[k],o={...p};p[a]=a=='l'?+e.target.value:e.target.value;if(p.u==p.g){if(a=='u')p.g=o.u;else p.u=o.g}dSave();draw();$(`[data-ds="${f}"]`)?.focus()});
 
 /* ---- Dialoge ---- */
 const open=h=>{dlg.innerHTML=`<div class="dl">${h}</div>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
@@ -255,7 +330,7 @@ const levelInfo=()=>open(`<h2>${T('lvq')}</h2><p class="mute small">${T('lvp')}<
 const addNote=x=>{x=x.trim();if(!x)return;S.notes.unshift({id:Date.now().toString(36),x:x.slice(0,300)});S.notes.length=Math.min(S.notes.length,60);save()};
 
 /* ---- Bedienung ---- */
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(ear&&b.id!='micstop')earCancel();const d=b.dataset,s=run?.st[run.n];
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(ear&&b.id!='micstop')earCancel();const d=b.dataset,s=run?.st[run.n];if(d.dz)return duelTap(b);if(d.dt)return e.detail?0:tugTap(b);
   if(d.say!==undefined)return say(idn(d.say));if(d.slow!==undefined)return say(idn(d.slow),true);
   if(d.tide!==undefined){tide=+d.tide;$('#rx').dataset.e=tide;
     document.querySelectorAll('[data-tide]').forEach(x=>x.setAttribute('aria-pressed',x==b));$('#tdesc').textContent=TD(tide)[2];if(!quiet()){$('#go').dataset.lv=tide;$('#go').textContent=T('start')+', '+TD(tide)[3]}return}
@@ -287,7 +362,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
     case'copy':navigator.clipboard.writeText(JSON.stringify(S)).then(()=>{b.textContent=T('copied')},()=>open(`<h2>${T('copy')}</h2><p>${T('mark')}</p><textarea rows="6" readonly>${esc(JSON.stringify(S))}</textarea><button class="go2" data-close>${T('close')}</button>`));return;
     case'imp':return open(`<form id="if" class="dl"><h2>${T('paste')}</h2><textarea id="it" rows="6" aria-label="${T('paste')}"></textarea><p id="ie" role="status"></p><button class="go">${T('apply')}</button></form><button class="go2" data-close>${T('back')}</button>`);
     case'rst':return open(`<h2>${T('delq')}</h2><p>${T('delp')}</p><button class="go2" id="rstok">${T('delok')}</button><button class="go" data-close>${T('keepb')}</button>`);
-    case'rstok':{const{lang,ui}=S;S=blank();S.lang=lang;S.ui=ui;S.rst=Date.now();save();look();dlg.close();return draw()}}
+    case'rstok':{const{lang,ui}=S;S=blank();S.lang=lang;S.ui=ui;S.rst=Date.now();try{localStorage.removeItem('lingua-duell')}catch{}save();look();dlg.close();return draw()}}
 });
 document.addEventListener('submit',e=>{e.preventDefault();
   if(e.target.id=='nf'){addNote($('#note').value);draft='';draw();$('#note').focus()}
